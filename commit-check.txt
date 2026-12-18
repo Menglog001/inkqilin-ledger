@@ -1,0 +1,10 @@
+InkQilin Ledger - Git commit check
+==================================
+
+This is a harmless test file used to verify that commits can be created
+in this local clone of the repository.
+
+Date: 2026-12-18
+Branch: test/commit-check
+
+This file can be deleted at any time.
