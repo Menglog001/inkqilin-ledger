@@ -66,8 +66,8 @@ object CsvExporter {
                     onProgress?.invoke(Progress(0f, "写入账单 $txCount 条…"))
 
                     val accountData = bankTransferPayloads(bankAccounts, transactions)
-                    // 表头：末尾追加「转入账户」；旧文件没有该列时导入按空处理。
-                    w.write("日期,类型,分类,金额,币种,备注,UUID,支付账户,时间戳,转入账户")
+                    // 表头：末尾依次为「转入账户」「导入来源」；旧文件没有这些列时导入按空处理。
+                    w.write("日期,类型,分类,金额,币种,备注,UUID,支付账户,时间戳,转入账户,导入来源")
                     w.newLine()
 
                     // 按日期倒序，一次排序
@@ -90,6 +90,8 @@ object CsvExporter {
                         sb.append(csvField(accountData[tx.bankAccountId].orEmpty())).append(',').append(tx.date).append(',')
                         // 转入账户只在转账时携带；旧文件的第 10 列为空不会影响非转账账单。
                         sb.append(csvField(if (tx.type == TransactionType.TRANSFER) accountData[tx.transferToAccountId].orEmpty() else ""))
+                        // 导入来源只在支付宝/微信导入的账单上有值；手动记账等为空。
+                        sb.append(',').append(csvField(tx.importSource?.label.orEmpty()))
                         w.write(sb.toString())
                         w.newLine()
 

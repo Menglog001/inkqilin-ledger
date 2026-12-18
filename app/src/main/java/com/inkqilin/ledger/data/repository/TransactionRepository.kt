@@ -13,6 +13,8 @@ import com.inkqilin.ledger.data.BankAccountType
 import com.inkqilin.ledger.data.TransactionType
 import com.inkqilin.ledger.data.Category
 import com.inkqilin.ledger.data.UserAsset
+import com.inkqilin.ledger.data.ALIPAY_WALLET_EXPORT_KEY
+import com.inkqilin.ledger.data.WECHAT_WALLET_EXPORT_KEY
 import androidx.room.withTransaction
 import com.inkqilin.ledger.data.AppDatabase
 
@@ -82,7 +84,7 @@ class TransactionRepository(private val dao: TransactionDao, private val db: App
         val resolved = if (existing.type == BankAccountType.DEBIT && account.type == BankAccountType.CREDIT) {
             existing.copy(type = BankAccountType.CREDIT).also { banks.update(it) }
         } else existing
-        if (resolved.exportKey in setOf("wallet-wechat-v1", "wallet-alipay-v1") && resolved.openingBalance == 0.0 && banks.transactionCount(resolved.id) == 0) {
+        if (resolved.exportKey in setOf(WECHAT_WALLET_EXPORT_KEY, ALIPAY_WALLET_EXPORT_KEY) && resolved.openingBalance == 0.0 && banks.transactionCount(resolved.id) == 0) {
             banks.update(resolved.copy(openingBalance = account.openingBalance))
         }
         return existing.id

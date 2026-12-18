@@ -91,7 +91,7 @@ object ExcelExporter {
         }
 
         val accountData = bankTransferPayloads(bankAccounts, transactions)
-        val headers1 = arrayOf("日期", "类型", "分类", "金额", "币种", "备注", "UUID", "支付账户", "时间戳", "转入账户")
+        val headers1 = arrayOf("日期", "类型", "分类", "金额", "币种", "备注", "UUID", "支付账户", "时间戳", "转入账户", "导入来源")
         val headerRow1 = sheet1.createRow(0)
         headers1.forEachIndexed { i, h ->
             val cell = headerRow1.createCell(i)
@@ -125,6 +125,8 @@ object ExcelExporter {
             row.createCell(9).setCellValue(
                 if (tx.type == TransactionType.TRANSFER) accountData[tx.transferToAccountId].orEmpty() else ""
             )
+            // 导入来源只在支付宝/微信导入的账单上有值；手动记账等为空。
+            row.createCell(10).setCellValue(tx.importSource?.label.orEmpty())
 
             val done = index + 1
             if (done == txCount || done % 200 == 0) {
@@ -141,6 +143,7 @@ object ExcelExporter {
         sheet1.setColumnWidth(5, 30 * 256)
         sheet1.setColumnWidth(6, 36 * 256)
         sheet1.setColumnWidth(9, 36 * 256)
+        sheet1.setColumnWidth(10, 14 * 256)
 
         if (accountData.isNotEmpty()) {
             val bankSheet = workbook.createSheet("银行卡资料")

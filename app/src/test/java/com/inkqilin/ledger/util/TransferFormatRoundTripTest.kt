@@ -3,6 +3,7 @@ package com.inkqilin.ledger.util
 import com.inkqilin.ledger.data.BankAccount
 import com.inkqilin.ledger.data.BankAccountBalance
 import com.inkqilin.ledger.data.BankAccountType
+import com.inkqilin.ledger.data.ImportSource
 import com.inkqilin.ledger.data.Transaction
 import com.inkqilin.ledger.data.TransactionType
 import org.junit.Assert.assertEquals
@@ -158,11 +159,46 @@ class TransferFormatRoundTripTest {
         assertEquals(TransactionType.EXPENSE, expense.type)
         assertEquals("USD", expense.currency)
         assertNull(expense.transferToAccount)
+        assertNull(expense.importSource)
         val legacyTransfer = parsed.bills.single { it.uuid == "old-transfer" }
         assertEquals(TransactionType.TRANSFER, legacyTransfer.type)
         assertEquals("CNY", legacyTransfer.currency)
         assertNull(legacyTransfer.bankAccount)
         assertNull(legacyTransfer.transferToAccount)
+        assertNull(legacyTransfer.importSource)
+    }
+
+    @Test
+    fun csvAndXlsxRoundTripPreserveImportSource() {
+        val transactions = listOf(
+            Transaction(id = 1, amount = 10.0, category = "餐饮", note = "alipay", date = 1_735_689_600_000L,
+                type = TransactionType.EXPENSE, uuid = "source-alipay", importSource = ImportSource.ALIPAY),
+            Transaction(id = 2, amount = 20.0, category = "交通", note = "wechat", date = 1_735_689_700_000L,
+                type = TransactionType.EXPENSE, uuid = "source-wechat", importSource = ImportSource.WECHAT),
+            Transaction(id = 3, amount = 30.0, category = "其他", note = "manual", date = 1_735_689_800_000L,
+                type = TransactionType.EXPENSE, uuid = "source-manual", importSource = null),
+        )
+        val csv = exportCsv(transactions, emptyList())
+        assertTrue(csv, csv.contains("时间戳,转入账户,导入来源"))
+
+        val parsedFormats = listOf(
+            "csv" to parseCsv(csv),
+            "xlsx" to parseXlsx(exportXlsx(transactions, emptyList()))
+        )
+        for ((format, parsed) in parsedFormats) {
+            val byUuid = parsed.bills.associateBy { it.uuid }
+            assertEquals(format, ImportSource.ALIPAY, byUuid.getValue("source-alipay").importSource)
+            assertEquals(format, ImportSource.WECHAT, byUuid.getValue("source-wechat").importSource)
+            assertNull(format, byUuid.getValue("source-manual").importSource)
+        }
+    }
+
+    @Test
+    fun importSourceFromStoredAcceptsLabelOrNameAndIgnoresUnknown() {
+        assertEquals(ImportSource.ALIPAY, ImportSource.fromStored("支付宝导入"))
+        assertEquals(ImportSource.WECHAT, ImportSource.fromStored("wechat"))
+        assertNull(ImportSource.fromStored(""))
+        assertNull(ImportSource.fromStored("未知来源"))
     }
 
     private data class LinkCase(

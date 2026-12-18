@@ -1,5 +1,7 @@
 package com.inkqilin.ledger.util
 
+import com.inkqilin.ledger.data.ALIPAY_WALLET_EXPORT_KEY
+import com.inkqilin.ledger.data.ImportSource
 import com.inkqilin.ledger.data.TransactionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,6 +37,13 @@ class AlipayCsvImportTest {
         assertEquals("购物", bills[0].category)
         assertEquals(13.00, bills[1].amount, 0.001)
         assertEquals(TransactionType.INCOME, bills[1].type)
+        assertEquals(listOf(ImportSource.ALIPAY, ImportSource.ALIPAY), bills.map { it.importSource })
+        // 支付宝账单按来源统一归入默认钱包「支付宝余额」。
+        assertEquals(
+            listOf(ALIPAY_WALLET_EXPORT_KEY, ALIPAY_WALLET_EXPORT_KEY),
+            bills.map { it.bankAccount?.exportKey },
+        )
+        assertEquals(listOf("支付宝余额", "支付宝余额"), bills.map { it.bankAccount?.name })
     }
 
     @Test

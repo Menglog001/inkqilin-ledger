@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import com.inkqilin.ledger.data.AssetFlow
 import com.inkqilin.ledger.data.AssetFlowType
+import com.inkqilin.ledger.data.BankAccount
 import com.inkqilin.ledger.data.Transaction
 import com.inkqilin.ledger.data.TransactionType
 import com.inkqilin.ledger.data.UserAsset
@@ -64,6 +67,8 @@ fun BillImportScreen(
 ) {
     val context = LocalContext.current
     val existingCategories by viewModel.allCategories.collectAsState(initial = emptyList())
+    val existingAccountBalances by viewModel.bankAccounts.collectAsState(initial = emptyList())
+    val existingAccounts = remember(existingAccountBalances) { existingAccountBalances.map { it.account } }
     // Liquid Ink 视觉：页面底由 MainScreen 的全局 LiquidBackdrop 提供，本页不再重复铺底；
     // 颜色一律走 palette / MaterialTheme.colorScheme，字阶一律 LiquidType，卡片一律 LiquidCard。
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -376,6 +381,7 @@ fun BillImportScreen(
                         BillItemCard(
                             bill = bill,
                             existingCategories = existingCategories.map { it.name },
+                            existingAccounts = existingAccounts,
                             onRemove = { viewModel.removeParsedBill(bill) },
                             onEdit = { updated -> viewModel.updateParsedBill(bill, updated) }
                         )
@@ -517,10 +523,12 @@ fun BillImportScreen(
 private fun BillItemCard(
     bill: BillImporter.ParsedBill,
     existingCategories: List<String>,
+    existingAccounts: List<BankAccount>,
     onRemove: () -> Unit,
     onEdit: (BillImporter.ParsedBill) -> Unit
 ) {
     var showEditDialog by remember { mutableStateOf(false) }
+    var showAccountPicker by remember { mutableStateOf(false) }
 
     // Liquid Ink 视觉：卡片走 LiquidCard(Glass, Sm)，颜色走 palette，字阶走 LiquidType，金额等宽数字。
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -587,6 +595,28 @@ private fun BillItemCard(
                     style = LiquidType.Caption.tabularNumbers(),
                     color = itemScheme.onSurfaceVariant
                 )
+                // 预览每笔账单的支付账户；点击可修改（支付宝/微信导入默认是各自的钱包）。
+                val shownAccount = resolvePreviewAccount(bill.bankAccount, existingAccounts)
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tileShape)
+                        .clickable { showAccountPicker = true }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "支付账户：" + (shownAccount?.let(::billAccountDisplayName) ?: "未关联"),
+                        style = LiquidType.Caption,
+                        color = if (shownAccount != null) palette.brand else itemScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("修改", style = LiquidType.Caption, color = palette.brand)
+                }
             }
             // 操作：38dp 方形图标容器（品牌 14% 底），删除保留 error 语义色
             Box(
@@ -725,6 +755,45 @@ private fun BillItemCard(
             )
         )
     }
+
+    if (showAccountPicker) {
+        val accountChoices = previewAccountChoices(bill.bankAccount, existingAccounts, bill.currency)
+        AppleAlertDialog(
+            onDismissRequest = { showAccountPicker = false },
+            title = "选择支付账户",
+            content = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ImportAccountOption(
+                        label = "不关联支付账户",
+                        selected = bill.bankAccount == null,
+                        onClick = {
+                            onEdit(bill.copy(bankAccount = null))
+                            showAccountPicker = false
+                        }
+                    )
+                    accountChoices.forEach { account ->
+                        ImportAccountOption(
+                            label = billAccountDisplayName(account),
+                            selected = sameImportAccount(bill.bankAccount, account),
+                            onClick = {
+                                onEdit(bill.copy(bankAccount = account))
+                                showAccountPicker = false
+                            }
+                        )
+                    }
+                }
+            },
+            buttons = listOf(
+                AppleDialogButton("取消", AppleDialogButtonStyle.CANCEL) { showAccountPicker = false }
+            )
+        )
+    }
 }
 
 /** 弹窗内的格式选项：方形品牌 chip（LiquidRadius.Xs + 品牌 14% 底），图标 20dp 品牌色。 */
@@ -756,6 +825,44 @@ private fun ImportFormatOption(icon: ImageVector, label: String, onClick: () -> 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** 预览里选择支付账户的单行选项：选中态用品牌 14% 底 + 品牌色文字。 */
+@Composable
+private fun ImportAccountOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val scheme = MaterialTheme.colorScheme
+    val shape = remember { RoundedCornerShape(LiquidRadius.Xs) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                if (selected) palette.brand.copy(alpha = 0.14f)
+                else scheme.surfaceVariant.copy(alpha = 0.35f)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = LiquidType.Body,
+            color = if (selected) palette.brand else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = "已选择",
+                tint = palette.brand,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 

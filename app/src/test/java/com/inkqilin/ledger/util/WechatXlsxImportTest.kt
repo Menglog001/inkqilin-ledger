@@ -1,6 +1,8 @@
 package com.inkqilin.ledger.util
 
+import com.inkqilin.ledger.data.ImportSource
 import com.inkqilin.ledger.data.TransactionType
+import com.inkqilin.ledger.data.WECHAT_WALLET_EXPORT_KEY
 import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.junit.Assert.assertEquals
@@ -69,6 +71,13 @@ class WechatXlsxImportTest {
         assertEquals(listOf(39.90, 200.00), bills.map { it.amount })
         assertEquals(listOf(TransactionType.EXPENSE, TransactionType.INCOME), bills.map { it.type })
         assertEquals("KFC套餐", bills[0].note)
+        assertEquals(listOf(ImportSource.WECHAT, ImportSource.WECHAT), bills.map { it.importSource })
+        // 微信账单按来源统一归入默认钱包「微信余额」。
+        assertEquals(
+            listOf(WECHAT_WALLET_EXPORT_KEY, WECHAT_WALLET_EXPORT_KEY),
+            bills.map { it.bankAccount?.exportKey },
+        )
+        assertEquals(listOf("微信余额", "微信余额"), bills.map { it.bankAccount?.name })
     }
 
     @Test

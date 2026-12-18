@@ -34,7 +34,8 @@ object ExcelImporter {
         onProgress?.invoke(0.95f, "解析完成，共 " + result.bills.size + " 条")
         return ImportResult(
             result.bills.map { bill -> Transaction(amount = bill.amount, category = bill.category, note = bill.note,
-                date = bill.date.time, type = bill.type, currency = bill.currency, uuid = bill.uuid) },
+                date = bill.date.time, type = bill.type, currency = bill.currency, uuid = bill.uuid,
+                importSource = bill.importSource) },
             categories.filter { (it.name to it.type) !in existing },
             result.bankAccounts,
             result.bills.mapIndexedNotNull { index, bill -> bill.bankAccount?.let { index to it } }.toMap(),

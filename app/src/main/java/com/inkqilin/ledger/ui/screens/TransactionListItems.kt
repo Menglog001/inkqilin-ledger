@@ -42,6 +42,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.BackHandler
+import com.inkqilin.ledger.data.ImportSource
 import com.inkqilin.ledger.data.Transaction
 import com.inkqilin.ledger.data.TransactionType
 import com.inkqilin.ledger.ui.TransactionViewModel
@@ -229,6 +230,13 @@ fun TransactionItem(
     } else {
         palette.brand
     }
+    // 导入来源只在交易列表的每条记录上显示；手动记账等没有来源时不占位。
+    val sourceBadge = transaction.importSource
+    val sourceBadgeColor = when (sourceBadge) {
+        ImportSource.ALIPAY -> palette.brand
+        ImportSource.WECHAT -> palette.income
+        null -> palette.brand
+    }
     // 还款不计入收支，但作为信用卡余额回补以「+」和品牌色单独呈现，避免被看成收入或支出；
     // 转账只是账户间挪动，金额不带正负号并用中性色，避免被读成收入或支出。
     val amountStyle = transactionAmountStyle(
@@ -284,6 +292,18 @@ fun TransactionItem(
                             color = badgeColor,
                             modifier = Modifier
                                 .background(badgeColor.copy(alpha = 0.14f), RoundedCornerShape(LiquidRadius.Xs))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                    if (sourceBadge != null) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = sourceBadge.label,
+                            style = LiquidType.Micro,
+                            color = sourceBadgeColor,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .background(sourceBadgeColor.copy(alpha = 0.14f), RoundedCornerShape(LiquidRadius.Xs))
                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }

@@ -2,7 +2,9 @@ package com.inkqilin.ledger.util
 
 import android.content.Context
 import android.net.Uri
+import com.inkqilin.ledger.data.ImportSource
 import com.inkqilin.ledger.data.TransactionType
+import com.inkqilin.ledger.data.defaultWalletAccountFor
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DateUtil
@@ -25,6 +27,8 @@ object BillImporter {
         val bankAccount: com.inkqilin.ledger.data.BankAccount? = null,
         /** 转入账户：只有转账才有；旧文件或转入账户已删除时为 null。 */
         val transferToAccount: com.inkqilin.ledger.data.BankAccount? = null,
+        /** 账单来源（支付宝导入 / 微信导入）；本 APP 格式从导出列回读，旧文件为 null。 */
+        val importSource: ImportSource? = null,
     )
 
     data class ParsedAssetData(
@@ -156,7 +160,11 @@ object BillImporter {
             val category = alipayCategoryMap[alipayCat] ?: "其他"
             val note = productDesc.ifBlank { alipayCat }
 
-            results.add(ParsedBill(date, amount, category, note, type))
+            results.add(ParsedBill(
+                date, amount, category, note, type,
+                bankAccount = defaultWalletAccountFor(ImportSource.ALIPAY),
+                importSource = ImportSource.ALIPAY,
+            ))
         }
         return results
     }
@@ -271,6 +279,8 @@ object BillImporter {
                         currency = field(4).trim().ifBlank { "CNY" },
                         bankAccount = decodeBankAccount(field(7)),
                         transferToAccount = transferTo,
+                        // 第 11 列「导入来源」是后加的可选列：旧文件没有该列时为 null。
+                        importSource = ImportSource.fromStored(field(10)),
                     ))
                 }
                 1 -> assets.add(ParsedAssetData(name, field(1), number(2) ?: continue,
@@ -380,7 +390,11 @@ object BillImporter {
             val category = wechatCategoryMap[wechatType] ?: "其他"
             val note = productDesc.ifBlank { "$wechatType - ${row.getCell(2)?.toString()?.trim() ?: ""}" }
 
-            results.add(ParsedBill(date, amount, category, note, type))
+            results.add(ParsedBill(
+                date, amount, category, note, type,
+                bankAccount = defaultWalletAccountFor(ImportSource.WECHAT),
+                importSource = ImportSource.WECHAT,
+            ))
         }
         return results
     }
