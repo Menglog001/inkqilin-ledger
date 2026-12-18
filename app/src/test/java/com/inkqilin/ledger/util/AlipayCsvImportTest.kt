@@ -66,6 +66,59 @@ class AlipayCsvImportTest {
     }
 
     @Test
+    fun skipsClosedTransactionsInBothAlipayLayouts() {
+        val tenColumnBills = BillImporter.parseAlipayCsvText(
+            csv(
+                tenColumnHeader,
+                "2026/11/27 9:58,数码电器,,支出,43.35,,交易关闭,,,",
+                "2026/11/26 8:01,转账红包,,收入,13.00,,交易成功,,,",
+                "2026/11/25 8:01,餐饮美食,,支出,20.00,,支付成功,,,",
+            )
+        )
+        assertEquals(listOf(13.00, 20.00), tenColumnBills.map { it.amount })
+
+        val twelveColumnBills = BillImporter.parseAlipayCsvText(
+            csv(
+                twelveColumnHeader,
+                "2026/7/29 15:56,餐饮美食,肯德基,hui***@aliyun.com,KFC套餐,支出,139.2,银行卡,交易关闭,202607292300,AF100126,",
+                "2026/7/29 15:57,餐饮美食,肯德基,hui***@aliyun.com,KFC套餐,支出,39.2,银行卡,交易成功,202607292301,AF100127,",
+            )
+        )
+        assertEquals(listOf(39.2), twelveColumnBills.map { it.amount })
+    }
+
+    @Test
+    fun filtersOnlyAlipayStatusColumnAndKeepsRowsWithoutStatusColumn() {
+        val bills = BillImporter.parseAlipayCsvText(
+            csv(
+                tenColumnHeader,
+                // 备注里出现「交易关闭」但状态是交易成功：不应被误过滤。
+                "2026/11/27 9:58,数码电器,,支出,10.00,,交易成功,,,交易关闭",
+                "2026/11/27 10:58,数码电器,,支出,20.00,,支付成功,,,",
+            )
+        )
+        assertEquals(listOf(10.00, 20.00), bills.map { it.amount })
+
+        // 商品说明里出现「交易关闭」但状态是交易成功：不应被误过滤。
+        val describedBills = BillImporter.parseAlipayCsvText(
+            csv(
+                twelveColumnHeader,
+                "2026/7/29 15:56,餐饮美食,肯德基,hui***@aliyun.com,交易关闭,支出,139.2,银行卡,交易成功,202607292300,AF100126,",
+            )
+        )
+        assertEquals(listOf(139.2), describedBills.map { it.amount })
+
+        // 没有「交易状态」列的旧版式保持原有行为：不按状态过滤。
+        val withoutStatusBills = BillImporter.parseAlipayCsvText(
+            csv(
+                "交易时间,交易分类,收/支,金额",
+                "2026/11/27 9:58,数码电器,支出,43.35",
+            )
+        )
+        assertEquals(listOf(43.35), withoutStatusBills.map { it.amount })
+    }
+
+    @Test
     fun mapsRealWorldAlipayCategories() {
         val bills = BillImporter.parseAlipayCsvText(
             csv(
