@@ -744,7 +744,7 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("1. 首页左上角「+ 记一笔」快速记账，可填金额、分类与备注。")
+                    Text("1. 首页左上角「+」快速记账，可填金额、分类与备注。")
                     Text("2. 金额键盘支持四则运算与括号，例如 (20+5)×2。")
                     Text("3. 统计页按周/月/年查看收支，并可按分类钻取。")
                     Text("4. 设置里可开关基础版/智能版、主题色、人情账本与桌面小组件。")

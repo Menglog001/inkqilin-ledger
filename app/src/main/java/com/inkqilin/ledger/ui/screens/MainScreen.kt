@@ -167,62 +167,24 @@ private fun FloatingNavigationContent(
 
 
 /**
- * 左上角的「＋ 记一笔」入口。
- *
- * 首页点击打开记账功能菜单，相册 Tab 点击从相册选择照片（沿用原底栏按钮的职责）。
- * 移到底栏之外后，底栏胶囊可以占满整行；尺寸缩为紧凑药丸，避免在窄屏上与居中标题相撞。
+ * 左上角的「＋」入口：与顶栏右侧搜索图标同一规格（48dp IconButton + 24dp 图标，onSurface 着色）。
+ * 只显示一个「+」，不显示文字标签；contentDescription 保留「记一笔」供无障碍使用。
  */
 @Composable
 private fun RecordBillButton(
-    currentPageRoute: String,
     modifier: Modifier = Modifier,
-    onShowFabMenu: () -> Unit,
-    onAlbumFabTrigger: () -> Unit,
+    onClick: () -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val palette = LiquidColors.of(isDark)
-    val fabShape = RoundedCornerShape(24.dp)
-    val fabInteractionSource = remember { MutableInteractionSource() }
-    val fabScale = animatePressScale(fabInteractionSource)
-
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .widthIn(min = 108.dp)
-            .clip(fabShape)
-            .background(palette.brand)
-            .clickable(
-                interactionSource = fabInteractionSource,
-                indication = null
-            ) {
-                when (currentPageRoute) {
-                    "home" -> onShowFabMenu()
-                    "album" -> onAlbumFabTrigger()
-                }
-            }
-            .pressScale(fabScale)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+    IconButton(
+        onClick = onClick,
+        modifier = modifier,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = "记一笔",
-                tint = palette.onBrand,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "记一笔",
-                style = LiquidType.Chip.copy(fontWeight = FontWeight.SemiBold),
-                color = palette.onBrand,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+        Icon(
+            Icons.Default.Add,
+            contentDescription = "记一笔",
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -534,6 +496,9 @@ fun MainScreen(
     val showBackButton = currentRoute != "main"
 
     val showTopBar = currentRoute != "main" || currentPageRoute != "album"
+    // 「记一笔」入口：首页放进顶栏 navigationIcon 槽位（可正常点击），
+    // 相册 Tab 顶栏隐藏时用内容层左上角悬浮按钮；沿用底栏的显隐规则（相册交互/查看照片时隐藏）。
+    val showRecordButton = showBottomBar && (currentPageRoute == "home" || currentPageRoute == "album")
 
     // 「记一笔」菜单状态（由左上角按钮触发，菜单仍由 MainScreen 统一承载）
     var showFabMenu by remember { mutableStateOf(false) }
@@ -589,6 +554,11 @@ fun MainScreen(
                         }
                     },
                     navigationIcon = {
+                        if (showRecordButton && currentPageRoute == "home") {
+                            // 必须放在顶栏槽位里：顶栏 Surface 位于内容层之上，内容层里的悬浮按钮
+                            // 会被它拦住点击（看得见但点不到）。
+                            RecordBillButton(onClick = { showFabMenu = true })
+                        }
                         AnimatedVisibility(
                             visible = showBackButton,
                             enter = if (enableAnimations) {
@@ -726,18 +696,14 @@ fun MainScreen(
                     },
                 )
             }
-            // 「记一笔」入口移到页面左上角：仅首页/相册 Tab 显示，并沿用底栏的显隐规则
-            // （相册交互/查看照片时一起隐藏，避免遮挡）。
-            val showRecordButton = showBottomBar && (currentPageRoute == "home" || currentPageRoute == "album")
-            if (showRecordButton) {
+            // 首页的「记一笔」在顶栏 navigationIcon 里；相册顶栏隐藏，单独保留内容层左上角的 +。
+            if (showRecordButton && currentPageRoute == "album") {
                 RecordBillButton(
-                    currentPageRoute = currentPageRoute,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .statusBarsPadding()
                         .padding(start = Space.PageHorizontal, top = 8.dp),
-                    onShowFabMenu = { showFabMenu = true },
-                    onAlbumFabTrigger = { albumFabTrigger.value = true },
+                    onClick = { albumFabTrigger.value = true },
                 )
             }
         }
