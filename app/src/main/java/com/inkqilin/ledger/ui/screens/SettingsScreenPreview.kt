@@ -68,9 +68,9 @@ internal fun SettingsScreenPreview() {
                 Text("更新检测", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
                 Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), shape = com.inkqilin.ledger.ui.theme.Corners.Md, elevation = CardDefaults.cardElevation(0.dp)) {
                     ListItem(
-                        headlineContent = { Text("启动时检测新版本") },
-                        supportingContent = { Text("已启用，启动时自动检测 Gitee 新版本") },
-                        trailingContent = { Switch(checked = true, onCheckedChange = {}) }
+                        headlineContent = { Text("检查更新") },
+                        supportingContent = { Text("仅手动检查，启动时不会自动检测") },
+                        trailingContent = { TextButton(onClick = {}) { Text("检查") } }
                     )
                 }
                 Text("关于", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))

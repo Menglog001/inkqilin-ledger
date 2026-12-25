@@ -442,7 +442,7 @@ fun AlbumScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "下拉页面拍照，或点击右下角从相册选择",
+                                "下拉页面拍照，或点击左上角从相册选择",
                                 style = LiquidType.Caption,
                                 color = scheme.onSurfaceVariant
                             )

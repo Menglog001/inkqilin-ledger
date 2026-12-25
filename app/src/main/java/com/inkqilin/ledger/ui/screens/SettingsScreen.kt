@@ -744,12 +744,12 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("1. 首页底部「+」快速记一笔，可填金额、分类与备注。")
+                    Text("1. 首页左上角「+ 记一笔」快速记账，可填金额、分类与备注。")
                     Text("2. 金额键盘支持四则运算与括号，例如 (20+5)×2。")
                     Text("3. 统计页按周/月/年查看收支，并可按分类钻取。")
                     Text("4. 设置里可开关基础版/智能版、主题色、人情账本与桌面小组件。")
                     Text("5. 数据管理支持 Excel 导入导出，以及本地/云端备份与恢复。")
-                    Text("6. 更新检测默认走 Gitee Release，可在设置中改检测仓库。")
+                    Text("6. 检查更新仅手动触发，默认查 Gitee Release，可在设置中改检测仓库。")
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "更多说明见 Gitee / GitHub 仓库 README。",

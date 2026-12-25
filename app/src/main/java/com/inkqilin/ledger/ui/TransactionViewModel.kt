@@ -329,10 +329,6 @@ class TransactionViewModel(
         viewModelScope, SharingStarted.WhileSubscribed(5000), false
     )
 
-    val checkUpdateEnabled: StateFlow<Boolean> = themeManager.checkUpdateEnabled.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), true
-    )
-
     val updateProxyUrl: StateFlow<String> = themeManager.updateProxyUrl.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000),
         com.inkqilin.ledger.util.PROXY_SOURCES.first()
@@ -602,10 +598,6 @@ class TransactionViewModel(
     val aiModel: StateFlow<String> = themeManager.aiModel.stateIn(
         viewModelScope, SharingStarted.Eagerly, "gpt-4o"
     )
-
-    fun setCheckUpdateEnabled(enabled: Boolean) {
-        viewModelScope.launch { themeManager.setCheckUpdateEnabled(enabled) }
-    }
 
     fun setUpdateProxyUrl(url: String) {
         viewModelScope.launch { themeManager.setUpdateProxyUrl(url) }

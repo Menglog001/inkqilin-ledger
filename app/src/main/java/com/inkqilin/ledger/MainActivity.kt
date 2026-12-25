@@ -97,7 +97,6 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val checkUpdateEnabled by viewModel.checkUpdateEnabled.collectAsState()
                     val updateRepo by viewModel.updateRepo.collectAsState()
                     val githubRepo by viewModel.githubRepo.collectAsState()
                     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -203,21 +202,8 @@ class MainActivity : ComponentActivity() {
                     // ── 下载状态 ──
                     var downloadState by remember { mutableStateOf<DownloadUiState>(DownloadUiState.Idle) }
 
-                    LaunchedEffect(checkUpdateEnabled, updateRepo) {
-                        if (checkUpdateEnabled) {
-                            delay(1200)
-                            // 检查前先清理历史 APK
-                            withContext(Dispatchers.IO) {
-                                AppUpdateDownloader.cleanOldApks(context)
-                            }
-                            val result = AppUpdateChecker.checkForUpdate(context, updateRepo)
-                            if (result != null) {
-                                updateInfo = result
-                            }
-                        }
-                    }
-
-                    // 设置页手动「检查更新」：复用同一套更新弹窗
+                    // 启动时不再自动检测版本（避免把上游仓库的版本推荐给当前定制分支）。
+                    // 只有从设置页手动点「检查更新」时才查询，并复用同一套更新弹窗。
                     LaunchedEffect(Unit) {
                         viewModel.manualUpdateCheckTrigger.collect {
                             withContext(Dispatchers.IO) {

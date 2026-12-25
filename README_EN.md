@@ -112,12 +112,12 @@ GitHub release assets include `InkQilin-ledgerV<version>.apk` and `SHA256SUMS`. 
 - **Appearance**: light, dark, or follow-system mode; custom primary color, income/expense colors, home background and opacity, and primary currency card color.
 - **Home-screen widgets**: overview, quick entry, and multi-tool calculator; widgets refresh after theme changes.
 - **Financial calculators**: compound interest, Chinese personal income tax, savings goal, installment true APR, and DCA calculators, plus a formula/algorithm reference.
-- **Update checks**: optional startup check, manual check, and configurable Gitee check repository, GitHub download repository, and proxy source.
+- **Update checks**: manual check only (no automatic startup check), with configurable Gitee check repository, GitHub download repository, and proxy source.
 
 ## Privacy and Data Safety
 
 - **Local and controllable**: no account, ad SDK, or analytics. Ledger, gift, asset, category, settings, and album data live in app-private storage by default. In Basic mode, ledger data does not leave the device.
-- **Optional network use**: update checks can be turned off. AI analysis, OCR, and COS/WebDAV backup require your configuration and action, and requests go to the endpoint or storage you specify. The developer does not keep your ledger or keys.
+- **Optional network use**: version update checks run only when you manually tap "Check for updates"; nothing is checked at startup. AI analysis, OCR, and COS/WebDAV backup require your configuration and action, and requests go to the endpoint or storage you specify. The developer does not keep your ledger or keys.
 - **Permissions on demand**: camera/storage for photos and import/export; notification access for automatic bookkeeping; network for update checks and features you enable. Notification access can be revoked in system settings at any time.
 - **AI and backup boundaries**: AI analysis sends per-currency aggregates, not raw transactions or notes; OCR sends the images you select; backups can use AES-256-GCM, and restores create a safety copy first.
 - **Deletion controls**: transactions are hard-deleted with SQLite `secure_delete`; local backups are overwritten; COS backups are verified gone after deletion.

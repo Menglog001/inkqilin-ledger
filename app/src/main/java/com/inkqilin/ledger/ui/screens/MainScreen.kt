@@ -70,7 +70,7 @@ data class BottomNavItem(
 )
 
 /**
- * 底栏（overlay）实测叠加高度：含 FAB 与 dock 的间距、dock 自身高度以及导航栏安全区。
+ * 底栏（overlay）实测叠加高度：含 dock 自身高度以及导航栏安全区；「记一笔」已移至左上角，不再计入。
  *
  * 底栏画在内容之上，页面需要用它给最后一个条目留白；因为实测值已包含 navigationBars，
  * 消费方不应再叠加安全区（避免重复计数）。由 [MainScreen] 测量后下发，未在 MainScreen
@@ -84,13 +84,10 @@ internal val LocalBottomOverlayHeight = compositionLocalOf { 0.dp }
 private fun BottomNavigationBar(
     showBottomBar: Boolean,
     enableAnimations: Boolean,
-    currentPageRoute: String,
     bottomItems: List<BottomNavItem>,
     pagerState: androidx.compose.foundation.pager.PagerState,
     customPrimaryColorHex: String?,
     onTabSelected: (route: String, index: Int) -> Unit,
-    onShowFabMenu: () -> Unit,
-    onAlbumFabTrigger: () -> Unit,
 ) {
                             AnimatedVisibility(
                                 visible = showBottomBar,
@@ -113,13 +110,10 @@ private fun BottomNavigationBar(
                             ) {
         FloatingNavigationContent(
             enableAnimations = enableAnimations,
-            currentPageRoute = currentPageRoute,
             bottomItems = bottomItems,
             pagerState = pagerState,
             customPrimaryColorHex = customPrimaryColorHex,
             onTabSelected = onTabSelected,
-            onShowFabMenu = onShowFabMenu,
-            onAlbumFabTrigger = onAlbumFabTrigger,
         )
     }
 }
@@ -128,13 +122,10 @@ private fun BottomNavigationBar(
 @Composable
 private fun FloatingNavigationContent(
     enableAnimations: Boolean,
-    currentPageRoute: String,
     bottomItems: List<BottomNavItem>,
     pagerState: androidx.compose.foundation.pager.PagerState,
     customPrimaryColorHex: String?,
     onTabSelected: (route: String, index: Int) -> Unit,
-    onShowFabMenu: () -> Unit,
-    onAlbumFabTrigger: () -> Unit,
 ) {
                                 // ══════════════════════════════════════════════
                                 //  Apple Music Style Floating Tab Bar
@@ -151,98 +142,55 @@ private fun FloatingNavigationContent(
                                 val unselectedColor = if (isDarkMode) Color.White.copy(alpha = 0.55f) else Color(0xFF8E8E93)
                                 val selectedColor = palette.brand
 
-                                // dock：最小 64dp 高 + 32dp 圆角（LiquidRadius.Xl）；FAB：128×52 纯品牌色药丸
-                                val showFab = currentPageRoute == "home" || currentPageRoute == "album"
+                                // dock：最小 64dp 高 + 32dp 圆角（LiquidRadius.Xl）。
+                                // 「记一笔」入口已移到页面左上角，底栏恢复整行宽度，不再与 FAB 同行或被挤窄。
                                 val safeAreaBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                                // 3 个 Tab 时保留原布局（dock 在左、FAB 在右）；4/5 个 Tab 时 FAB 会挤掉 dock 的横向空间，
-                                // 改为上下排布：dock 占满整行、FAB 浮在 dock 右上方（保留「＋ 记一笔」标签）。
-                                val stackFabAboveDock = showFab && bottomItems.size > 3
 
-                                if (stackFabAboveDock) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = Space.PageHorizontal)
-                                            .padding(bottom = floatingBottomGap + safeAreaBottom),
-                                        horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        DockFab(
-                                            currentPageRoute = currentPageRoute,
-                                            fabColor = palette.brand,
-                                            fabContentColor = palette.onBrand,
-                                            onShowFabMenu = onShowFabMenu,
-                                            onAlbumFabTrigger = onAlbumFabTrigger,
-                                        )
-                                        CapsuleTabBar(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            isDarkMode = isDarkMode,
-                                            enableAnimations = enableAnimations,
-                                            bottomItems = bottomItems,
-                                            pagerState = pagerState,
-                                            selectedColor = selectedColor,
-                                            unselectedColor = unselectedColor,
-                                            onTabSelected = onTabSelected,
-                                        )
-                                    }
-                                } else {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = Space.PageHorizontal)
-                                            .padding(bottom = floatingBottomGap + safeAreaBottom),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        CapsuleTabBar(
-                                            modifier = if (showFab) Modifier.weight(1f) else Modifier.fillMaxWidth(),
-                                            isDarkMode = isDarkMode,
-                                            enableAnimations = enableAnimations,
-                                            bottomItems = bottomItems,
-                                            pagerState = pagerState,
-                                            selectedColor = selectedColor,
-                                            unselectedColor = unselectedColor,
-                                            onTabSelected = onTabSelected,
-                                        )
-                                        if (showFab) {
-                                            DockFab(
-                                                currentPageRoute = currentPageRoute,
-                                                fabColor = palette.brand,
-                                                fabContentColor = palette.onBrand,
-                                                onShowFabMenu = onShowFabMenu,
-                                                onAlbumFabTrigger = onAlbumFabTrigger,
-                                            )
-                                        }
-                                    }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Space.PageHorizontal)
+                                        .padding(bottom = floatingBottomGap + safeAreaBottom),
+                                ) {
+                                    CapsuleTabBar(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        isDarkMode = isDarkMode,
+                                        enableAnimations = enableAnimations,
+                                        bottomItems = bottomItems,
+                                        pagerState = pagerState,
+                                        selectedColor = selectedColor,
+                                        unselectedColor = unselectedColor,
+                                        onTabSelected = onTabSelected,
+                                    )
                                 }
                             }
 
 
 /**
- * 底栏右侧 / 上方的「＋ 记一笔」药丸。
+ * 左上角的「＋ 记一笔」入口。
  *
- * 颜色由调用点传入（纯品牌色，不再使用渐变）；标签与 contentDescription 保持原有「记一笔」。
- * 3 个 Tab 时与 dock 同行，4/5 个 Tab 时浮在 dock 上方。
+ * 首页点击打开记账功能菜单，相册 Tab 点击从相册选择照片（沿用原底栏按钮的职责）。
+ * 移到底栏之外后，底栏胶囊可以占满整行；尺寸缩为紧凑药丸，避免在窄屏上与居中标题相撞。
  */
 @Composable
-private fun DockFab(
+private fun RecordBillButton(
     currentPageRoute: String,
-    fabColor: Color,
-    fabContentColor: Color,
+    modifier: Modifier = Modifier,
     onShowFabMenu: () -> Unit,
     onAlbumFabTrigger: () -> Unit,
 ) {
-    val fabWidth = 128.dp
-    val fabHeight = 52.dp
-    val fabShape = RoundedCornerShape(26.dp)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val fabShape = RoundedCornerShape(24.dp)
     val fabInteractionSource = remember { MutableInteractionSource() }
     val fabScale = animatePressScale(fabInteractionSource)
 
     Box(
-        modifier = Modifier
-            .size(fabWidth, fabHeight)
+        modifier = modifier
+            .height(48.dp)
+            .widthIn(min = 108.dp)
             .clip(fabShape)
-            .background(fabColor)
+            .background(palette.brand)
             .clickable(
                 interactionSource = fabInteractionSource,
                 indication = null
@@ -252,7 +200,8 @@ private fun DockFab(
                     "album" -> onAlbumFabTrigger()
                 }
             }
-            .pressScale(fabScale),
+            .pressScale(fabScale)
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -262,14 +211,16 @@ private fun DockFab(
             Icon(
                 Icons.Default.Add,
                 contentDescription = "记一笔",
-                tint = fabContentColor,
+                tint = palette.onBrand,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 "记一笔",
                 style = LiquidType.Chip.copy(fontWeight = FontWeight.SemiBold),
-                color = fabContentColor
+                color = palette.onBrand,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -415,7 +366,7 @@ fun MainScreen(
     val currentRoute = navBackStackEntry?.destination?.route
     val scope = rememberCoroutineScope()
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // 底栏是 overlay：实测它压在内容上的总高度（含 dock、FAB 间距与导航栏安全区），
+    // 底栏是 overlay：实测它压在内容上的总高度（含 dock 自身高度与导航栏安全区），
     // 供设置页等需要底部留白的页面使用，页面侧不再重复叠加 navigationBars。
     var bottomOverlayHeight by remember { mutableStateOf(0.dp) }
 
@@ -584,7 +535,7 @@ fun MainScreen(
 
     val showTopBar = currentRoute != "main" || currentPageRoute != "album"
 
-    // FAB menu state (rendered in bottom bar, shared across pages)
+    // 「记一笔」菜单状态（由左上角按钮触发，菜单仍由 MainScreen 统一承载）
     var showFabMenu by remember { mutableStateOf(false) }
     
     // 子页面可覆盖的 TopAppBar 状态
@@ -762,26 +713,37 @@ fun MainScreen(
                         if (measured != bottomOverlayHeight) bottomOverlayHeight = measured
                     }
             ) {
-            BottomNavigationBar(
-                showBottomBar = showBottomBar,
-                enableAnimations = enableAnimations,
-                currentPageRoute = currentPageRoute,
-                bottomItems = bottomItems,
-                pagerState = pagerState,
-                customPrimaryColorHex = customPrimaryColorHex,
-                onTabSelected = { route, index ->
-                    selectedTabRoute = route
-                    // 点击直接切到目标页；手势滑动仍由 Pager 驱动。
-                    scope.launch { pagerState.scrollToPage(index) }
-                },
-                onShowFabMenu = { showFabMenu = true },
-                onAlbumFabTrigger = { albumFabTrigger.value = true },
-            )
+                BottomNavigationBar(
+                    showBottomBar = showBottomBar,
+                    enableAnimations = enableAnimations,
+                    bottomItems = bottomItems,
+                    pagerState = pagerState,
+                    customPrimaryColorHex = customPrimaryColorHex,
+                    onTabSelected = { route, index ->
+                        selectedTabRoute = route
+                        // 点击直接切到目标页；手势滑动仍由 Pager 驱动。
+                        scope.launch { pagerState.scrollToPage(index) }
+                    },
+                )
+            }
+            // 「记一笔」入口移到页面左上角：仅首页/相册 Tab 显示，并沿用底栏的显隐规则
+            // （相册交互/查看照片时一起隐藏，避免遮挡）。
+            val showRecordButton = showBottomBar && (currentPageRoute == "home" || currentPageRoute == "album")
+            if (showRecordButton) {
+                RecordBillButton(
+                    currentPageRoute = currentPageRoute,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(start = Space.PageHorizontal, top = 8.dp),
+                    onShowFabMenu = { showFabMenu = true },
+                    onAlbumFabTrigger = { albumFabTrigger.value = true },
+                )
             }
         }
     }
 
-    // FAB Bottom Sheet (shared across pages, triggered from bottom bar)
+    // FAB Bottom Sheet（统一承载，由左上角「记一笔」按钮触发）
     if (showFabMenu) {
         // Liquid Ink 视觉（spec §4 / §4.5）：sheet 本体透明，由一层 LiquidCard(Strong, Lg) 承载，
         // 顶角 28dp 圆角取自 LiquidRadius.Lg；颜色一律走 palette / colorScheme，不写死色值。

@@ -119,7 +119,6 @@ class ThemeManager(private val context: Context) {
     val bankGuideSeen = context.dataStore.data.map { it[BANK_GUIDE_SEEN_KEY] ?: false }
     suspend fun markBankGuideSeen() { context.dataStore.edit { it[BANK_GUIDE_SEEN_KEY] = true } }
     private val MONTHLY_BUDGET_KEY = doublePreferencesKey("monthly_budget")
-    private val CHECK_UPDATE_ENABLED_KEY = booleanPreferencesKey("check_update_enabled")
     private val UPDATE_PROXY_URL_KEY = stringPreferencesKey("update_proxy_url")
     private val UPDATE_REPO_KEY = stringPreferencesKey("update_repo")
     private val GITHUB_REPO_KEY = stringPreferencesKey("github_repo")
@@ -520,10 +519,6 @@ private val WIDGET_SHOW_AMOUNT_KEY = booleanPreferencesKey("widget_show_amount")
         preferences[MONTHLY_BUDGET_KEY] ?: 0.0
     }
 
-    val checkUpdateEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[CHECK_UPDATE_ENABLED_KEY] ?: true
-    }
-
     /** 代理源 URL 前缀，默认使用 gh-proxy.org */
     val updateProxyUrl: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[UPDATE_PROXY_URL_KEY] ?: PROXY_SOURCES.first()
@@ -740,12 +735,6 @@ private val WIDGET_SHOW_AMOUNT_KEY = booleanPreferencesKey("widget_show_amount")
     suspend fun setMonthlyBudget(amount: Double) {
         context.dataStore.edit { preferences ->
             preferences[MONTHLY_BUDGET_KEY] = amount
-        }
-    }
-
-    suspend fun setCheckUpdateEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[CHECK_UPDATE_ENABLED_KEY] = enabled
         }
     }
 

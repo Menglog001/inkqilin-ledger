@@ -155,7 +155,6 @@ internal fun SettingsFeatureSection(
         }
 
         }
-        val checkUpdateEnabled by viewModel.checkUpdateEnabled.collectAsState()
         val updateProxyUrl by viewModel.updateProxyUrl.collectAsState()
         val updateRepo by viewModel.updateRepo.collectAsState()
         val githubRepo by viewModel.githubRepo.collectAsState()
@@ -168,22 +167,12 @@ internal fun SettingsFeatureSection(
         var showGithubRepoDialog by rememberSaveable { mutableStateOf(false) }
         var githubRepoInput by rememberSaveable { mutableStateOf(githubRepo) }
 
-        SettingsSectionHeader("更新检测", if (checkUpdateEnabled) "启动时自动检查" else "已关闭", expand("update")) { viewModel.toggleSettingsExpand("update") }
+        SettingsSectionHeader("更新检测", "仅手动检查", expand("update")) { viewModel.toggleSettingsExpand("update") }
         SettingsDrawer(visible = expand("update")) {
         SettingsGroupCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = LiquidSpace.PagePadding).padding(bottom = 24.dp)
         ) {
             Column {
-                ListItem(
-                    headlineContent = { Text("启动时检测新版本", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) },
-                    supportingContent = { Text(if (checkUpdateEnabled) "已启用，启动时自动检测 Gitee 新版本" else "已关闭", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    trailingContent = {
-                        Switch(checked = checkUpdateEnabled, onCheckedChange = { viewModel.setCheckUpdateEnabled(it) })
-                    },
-                    modifier = Modifier.heightIn(min = 56.dp),
-                    colors = settingsListItemColors()
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = com.inkqilin.ledger.ui.theme.Space.PageHorizontal))
                 ListItem(
                     headlineContent = { Text("更新检测仓库", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) },
                     supportingContent = { Text("Gitee: $updateRepo", maxLines = 2, fontSize = 12.sp, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
